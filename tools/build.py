@@ -2,7 +2,8 @@
 python3 tools/build_data.py && python3 tools/build.py"""
 import json, pathlib
 root = pathlib.Path(__file__).resolve().parent.parent
-data = json.load(open(root / 'data' / 'kanji1.json', encoding='utf-8'))
+data = json.load(open(root / 'data' / 'kanji.json', encoding='utf-8'))
+for x in data: x.pop('motif', None)      # 絵の もとは 頼み文だけで 使う
 pics = {}
 cdir = root / 'docs' / 'assets' / 'chara'
 if cdir.exists():
