@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#fff6e0">
+<title>カンジタマゴ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #fff6e0; --card: #fffdf7; --ink: #3a2e22; --sub: #8a7660; --line: #ead9b8;
+  --main: #ff8a3d; --main-d: #e5671c; --ok: #2fa86b; --ng: #e0483c; --sky: #4aa3df;
+  --r: 18px; --kk: "Klee One", "UD デジタル 教科書体 N-R", "UD Digi Kyokasho N-R", "Hiragino Mincho ProN", serif;
+  --ui: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "BIZ UDPGothic", sans-serif;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; touch-action: manipulation; }
+body { background: var(--bg); color: var(--ink); font-family: var(--ui); -webkit-user-select: none; user-select: none; overscroll-behavior: none; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
+.screen { display: none; min-height: 100%; padding: max(12px, env(safe-area-inset-top)) 14px max(20px, env(safe-area-inset-bottom)); max-width: 980px; margin: 0 auto; }
+.screen.on { display: block; }
+.bg-kanji { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; font-family: var(--kk); color: #f3e2bd; }
+.bg-kanji span { position: absolute; font-size: 56px; opacity: .8; }
+
+/* ---------- ホーム ---------- */
+.home-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 6px 0 12px; }
+.logo { display: flex; align-items: center; gap: 8px; }
+.logo svg { width: 54px; height: 54px; }
+.logo h1 { margin: 0; font-size: 30px; font-weight: 800; letter-spacing: .04em; color: var(--main-d); }
+.logo small { display: block; font-size: 13px; color: var(--sub); font-weight: 500; letter-spacing: 0; }
+.prog { margin-left: auto; display: flex; align-items: center; gap: 8px; background: var(--card); border: 2px solid var(--line); border-radius: 99px; padding: 6px 14px 6px 8px; }
+.prog .egg-mini { width: 26px; height: 26px; }
+.prog b { font-size: 22px; color: var(--main-d); }
+.toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.tb { background: var(--card); border: 2px solid var(--line); border-radius: 99px; padding: 8px 16px; font-weight: 800; font-size: 15px; }
+.tb.on { background: var(--main); border-color: var(--main); color: #fff; }
+.tb.go { background: var(--ok); border-color: var(--ok); color: #fff; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px; }
+.tile { position: relative; background: var(--card); border: 2px solid var(--line); border-radius: 16px; aspect-ratio: 1 / 1.08; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 3px 0 var(--line); transition: transform .08s; }
+.tile:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--line); }
+.tile .k { font-family: var(--kk); font-size: 44px; line-height: 1; font-weight: 600; }
+.tile .st { position: absolute; right: 4px; bottom: 3px; width: 26px; height: 26px; }
+.tile .dots { position: absolute; left: 7px; bottom: 7px; display: flex; gap: 3px; }
+.tile .dots i { width: 7px; height: 7px; border-radius: 50%; background: #ead9b8; }
+.tile .dots i.on { background: var(--main); }
+.tile.done { background: #fff1d6; border-color: #f5c77a; box-shadow: 0 3px 0 #f5c77a; }
+.tile.weak::before { content: "にがて"; position: absolute; top: -8px; left: 50%; transform: translateX(-50%); font-size: 10px; font-weight: 800; background: var(--ng); color: #fff; border-radius: 99px; padding: 1px 6px; }
+.tile .chk { position: absolute; top: 4px; left: 4px; width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--line); background: #fff; display: none; }
+.selmode .tile .chk { display: block; }
+.tile.sel .chk { background: var(--ok); border-color: var(--ok); }
+.tile.sel .chk::after { content: "✓"; color: #fff; font-weight: 800; font-size: 15px; display: block; text-align: center; line-height: 18px; }
+.foot { margin-top: 22px; font-size: 11px; color: var(--sub); text-align: center; line-height: 1.7; }
+.foot a { color: var(--sub); }
+
+/* ---------- 漢字の 画面 ---------- */
+.top { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.back { width: 46px; height: 46px; border-radius: 50%; background: var(--card); border: 2px solid var(--line); font-size: 22px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.top .title { font-family: var(--kk); font-size: 32px; font-weight: 600; }
+.top .nav { margin-left: auto; display: flex; gap: 6px; }
+.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px; }
+.step { background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 7px 2px; font-weight: 800; font-size: 14px; display: flex; flex-direction: column; align-items: center; gap: 1px; position: relative; }
+.step .n { font-size: 11px; color: var(--sub); }
+.step.on { background: var(--main); border-color: var(--main); color: #fff; }
+.step.on .n { color: #ffe3cc; }
+.step.done::after { content: "✓"; position: absolute; top: -7px; right: -4px; width: 20px; height: 20px; border-radius: 50%; background: var(--ok); color: #fff; font-size: 12px; line-height: 20px; text-align: center; }
+.panel { background: var(--card); border: 2px solid var(--line); border-radius: var(--r); padding: 16px; }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 700px) { .two { grid-template-columns: 1fr; } }
+.kbox { position: relative; width: 100%; max-width: 420px; margin: 0 auto; aspect-ratio: 1; background: #fff; border: 3px solid #c9b48c; border-radius: 10px; }
+.kbox svg, .kbox canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.kbox canvas { touch-action: none; }
+.ctrl { display: flex; justify-content: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.cb { min-width: 52px; height: 48px; padding: 0 14px; border-radius: 14px; background: #fff; border: 2px solid var(--line); font-weight: 800; font-size: 16px; box-shadow: 0 3px 0 var(--line); }
+.cb:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--line); }
+.cb.main { background: var(--main); border-color: var(--main-d); color: #fff; box-shadow: 0 3px 0 var(--main-d); }
+.cb.ok { background: var(--ok); border-color: #22855a; color: #fff; box-shadow: 0 3px 0 #22855a; }
+.kakusu { text-align: center; color: var(--sub); margin-top: 6px; font-weight: 800; }
+.yomi h3 { margin: 4px 0 6px; font-size: 15px; color: var(--sub); }
+.yomi .row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.chip { background: #fff3e4; border: 2px solid #ffd2ad; border-radius: 12px; padding: 4px 12px; font-family: var(--kk); font-size: 24px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+.chip.kun { background: #eaf5ff; border-color: #bfe0f7; }
+.chip .ok-ri { font-size: .7em; color: var(--sub); }
+.words { display: flex; flex-direction: column; gap: 8px; }
+.word { display: flex; align-items: center; gap: 10px; background: #fff; border: 2px solid var(--line); border-radius: 14px; padding: 6px 10px; font-family: var(--kk); font-size: 30px; font-weight: 600; }
+.word ruby rt { font-size: .42em; color: #7a6a58; font-weight: 400; }
+.word .tg { color: var(--main-d); }
+.spk { margin-left: auto; width: 42px; height: 42px; border-radius: 50%; background: #fff3e4; font-size: 20px; flex: none; }
+.next { display: flex; justify-content: center; margin-top: 16px; }
+.next .cb { font-size: 18px; height: 56px; padding: 0 26px; }
+
+/* よみクイズ */
+.quiz { text-align: center; }
+.qnum { color: var(--sub); font-weight: 800; }
+.qword { font-family: var(--kk); font-size: 64px; font-weight: 600; margin: 18px 0 8px; }
+.qword ruby rt { font-size: .32em; color: #7a6a58; }
+.qword .tg { color: var(--main-d); text-decoration: underline 4px #ffc59a; text-underline-offset: 12px; }
+.qq { font-size: 17px; font-weight: 800; margin-bottom: 14px; }
+.choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 560px; margin: 0 auto; }
+.choice { background: #fff; border: 3px solid var(--line); border-radius: 18px; padding: 14px 4px; font-family: var(--kk); font-size: 30px; font-weight: 600; box-shadow: 0 4px 0 var(--line); }
+.choice.ok { background: #e3f7ec; border-color: var(--ok); box-shadow: 0 4px 0 var(--ok); }
+.choice.ng { background: #fde7e5; border-color: var(--ng); box-shadow: 0 4px 0 var(--ng); }
+.mark { position: fixed; left: 50%; top: 42%; transform: translate(-50%, -50%) scale(.3); font-size: 180px; font-weight: 800; pointer-events: none; opacity: 0; z-index: 50; transition: transform .25s cubic-bezier(.2,1.6,.4,1), opacity .25s; }
+.mark.show { opacity: .92; transform: translate(-50%, -50%) scale(1); }
+.mark.o { color: var(--ok); } .mark.x { color: var(--ng); }
+
+/* なぞる・かく */
+.msg { text-align: center; min-height: 34px; font-weight: 800; font-size: 19px; margin: 8px 0 2px; }
+.msg.ok { color: var(--ok); } .msg.ng { color: var(--ng); }
+.prompt { text-align: center; font-family: var(--kk); font-size: 40px; font-weight: 600; margin: 4px 0 10px; }
+.prompt ruby rt { font-size: .36em; color: #7a6a58; }
+.prompt .blank { display: inline-block; width: 1.1em; height: 1.1em; border: 3px solid var(--main); border-radius: 6px; vertical-align: -0.15em; background: #fff7ef; }
+.prompt ruby.bl rt { color: var(--main-d); font-weight: 600; }
+.shake { animation: shake .35s; }
+@keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+.lives { text-align: center; font-size: 22px; letter-spacing: 4px; }
+
+/* ずかん */
+.zgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
+.zc { background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: 6px 4px 8px; text-align: center; }
+.zc .pic { width: 100%; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; }
+.zc .pic img, .zc .pic svg { width: 92%; height: 92%; object-fit: contain; }
+.zc .nm { font-weight: 800; font-size: 13px; }
+.zc .kk { font-family: var(--kk); font-size: 20px; font-weight: 600; }
+.zc.locked { opacity: .55; }
+.modal { position: fixed; inset: 0; background: rgba(60, 40, 20, .45); display: none; align-items: center; justify-content: center; z-index: 40; padding: 16px; }
+.modal.on { display: flex; }
+.mbox { background: var(--card); border-radius: 26px; padding: 20px; width: min(420px, 100%); text-align: center; position: relative; }
+.mbox .big { width: 72%; margin: 0 auto; aspect-ratio: 1; }
+.mbox .big img, .mbox .big svg { width: 100%; height: 100%; object-fit: contain; }
+.mbox h2 { margin: 6px 0 2px; font-size: 26px; }
+.mbox .kk { font-family: var(--kk); font-size: 30px; font-weight: 600; }
+.mbox p { color: var(--sub); margin: 6px 0 14px; line-height: 1.6; }
+
+/* たまごが かえる */
+.hatch { position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center; flex-direction: column; background: radial-gradient(circle at 50% 45%, #fffbe8 0, #ffe2a8 55%, #ffb978 100%); }
+.hatch.on { display: flex; }
+.hatch .stage { width: min(70vw, 340px); aspect-ratio: 1; position: relative; }
+.hatch .stage > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hatch .egg { animation: wob .5s ease-in-out infinite; transform-origin: 50% 90%; }
+.hatch .egg.crack { animation: wob .18s ease-in-out infinite; }
+.hatch .egg.gone { animation: pop .35s forwards; }
+.hatch .chara { opacity: 0; transform: scale(.2); }
+.hatch .chara.on { animation: appear .7s cubic-bezier(.2,1.5,.4,1) forwards; }
+@keyframes wob { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+@keyframes pop { to { transform: scale(1.4); opacity: 0; } }
+@keyframes appear { to { opacity: 1; transform: scale(1); } }
+.hatch h2 { margin: 18px 0 4px; font-size: 28px; text-align: center; color: var(--main-d); opacity: 0; transition: opacity .4s; }
+.hatch h2.on { opacity: 1; }
+.hatch .cb { opacity: 0; transition: opacity .4s; }
+.hatch .cb.on { opacity: 1; }
+.conf { position: fixed; top: -20px; width: 10px; height: 16px; border-radius: 3px; z-index: 61; animation: fall linear forwards; }
+@keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 99px; font-weight: 800; z-index: 70; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.toast.on { opacity: .92; }
+</style>
+</head>
+<body>
+<div class="bg-kanji" id="bgk"></div>
+
+<!-- ホーム -->
+<section class="screen on" id="home">
+  <div class="home-head">
+    <div class="logo"><span id="logoEgg"></span><h1>カンジタマゴ<small>1年生の 漢字 80字</small></h1></div>
+    <div class="prog"><span class="egg-mini" id="progEgg"></span>なかま <b id="progN">0</b> / 80</div>
+  </div>
+  <div class="toolbar">
+    <button class="tb on" data-f="all">ぜんぶ</button>
+    <button class="tb" data-f="todo">まだ</button>
+    <button class="tb" data-f="weak">にがて</button>
+    <button class="tb" data-f="done">なかま</button>
+    <button class="tb" id="bZukan">📖 ずかん</button>
+    <button class="tb" id="bSel">✏️ えらんで テスト</button>
+    <button class="tb go" id="bSelGo" hidden>テスト スタート</button>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="foot">漢字を えらんで「みる → よみ → なぞる → かく」。かくテストに ごうかくすると、たまごが かえって なかまに なるよ。<br>
+    書き順の データ:<a href="https://kanjivg.tagaini.net" target="_blank" rel="noopener">KanjiVG</a>(© Ulrich Apel, CC BY-SA 3.0)</div>
+</section>
+
+<!-- 漢字 -->
+<section class="screen" id="kanji">
+  <div class="top">
+    <button class="back" id="kBack" aria-label="もどる">←</button>
+    <div class="title" id="kTitle"></div>
+    <div class="nav"><button class="cb" id="kPrev">◀</button><button class="cb" id="kNext">▶</button></div>
+  </div>
+  <div class="steps" id="steps">
+    <button class="step" data-s="see"><span class="n">1</span>みる</button>
+    <button class="step" data-s="quiz"><span class="n">2</span>よみ</button>
+    <button class="step" data-s="trace"><span class="n">3</span>なぞる</button>
+    <button class="step" data-s="test"><span class="n">4</span>かく</button>
+  </div>
+  <div id="stage"></div>
+</section>
+
+<!-- ずかん -->
+<section class="screen" id="zukan">
+  <div class="top">
+    <button class="back" id="zBack" aria-label="もどる">←</button>
+    <div class="title" style="font-family:var(--ui);font-weight:800;font-size:24px">📖 なかま ずかん</div>
+    <div class="nav"><span class="prog" style="margin:0"><b id="zN">0</b>/80</span></div>
+  </div>
+  <div class="zgrid" id="zgrid"></div>
+</section>
+
+<div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
+<div class="hatch" id="hatch"><div class="stage" id="hStage"></div><h2 id="hMsg"></h2><button class="cb main" id="hOk">やったね!</button></div>
+<div class="mark" id="mark"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/*DATA*/
+(() => {
+  "use strict";
+  const K = KANJI;                       // [{k, on, kun, w:[[ [字,よみ], … ]], name, motif, s:[path…]}]
+  const BYK = Object.fromEntries(K.map((x, i) => [x.k, Object.assign(x, { i })]));
+  const PICS = typeof CHARA_PICS !== "undefined" ? CHARA_PICS : {};   // { 漢字: "assets/chara/xx.png" }
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+  // ===== ダブルタップ・ピンチで 大きく ならない ように =====
+  document.addEventListener("gesturestart", (e) => e.preventDefault());
+  let lastTouch = 0;
+  document.addEventListener("touchend", (e) => { const t = Date.now(); if (t - lastTouch < 350) e.preventDefault(); lastTouch = t; }, { passive: false });
+  document.addEventListener("dblclick", (e) => e.preventDefault());
+
+  // ===== きろく(この 端末に のこす) =====
+  const KEY = "kanjiTamago.g1.v1";
+  let SAVE = {};
+  try { SAVE = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { SAVE = {}; }
+  const rec = (k) => (SAVE[k] = SAVE[k] || {});
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(SAVE)); } catch (e) { /* むし */ } };
+  const isDone = (k) => !!(SAVE[k] && SAVE[k].pass);
+  const isWeak = (k) => !!(SAVE[k] && SAVE[k].weak);
+  const nDone = () => K.filter((x) => isDone(x.k)).length;
+
+  // ===== 音 =====
+  let AC = null;
+  function tone(fs, dur, type) {
+    try {
+      AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+      let t = AC.currentTime;
+      for (const f of fs) {
+        const o = AC.createOscillator(), g = AC.createGain();
+        o.type = type || "sine"; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g).connect(AC.destination); o.start(t); o.stop(t + dur + 0.02); t += dur * 0.8;
+      }
+    } catch (e) { /* 音なし */ }
+  }
+  const sOk = () => tone([880, 1320], 0.13), sNg = () => tone([220, 180], 0.16, "square"), sStroke = () => tone([660], 0.07, "triangle");
+  const sFan = () => tone([523, 659, 784, 1047, 1319], 0.14, "triangle");
+  function speak(text) {
+    try {
+      const u = new SpeechSynthesisUtterance(text); u.lang = "ja-JP"; u.rate = 0.85;
+      speechSynthesis.cancel(); speechSynthesis.speak(u);
+    } catch (e) { /* よみあげ なし */ }
+  }
+  function flash(ok) {
+    const m = $("mark"); m.textContent = ok ? "○" : "×"; m.className = "mark show " + (ok ? "o" : "x");
+    clearTimeout(flash.t); flash.t = setTimeout(() => (m.className = "mark"), 650);
+  }
+  function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 1600); }
+
+  // ===== 絵(たまご と 仮の キャラ) =====
+  const hue = (i) => (i * 137.5) % 360;
+  function eggSvg(stage, i) {           // stage 0〜3(ひびが ふえる)
+    const h = hue(i || 0);
+    const cr = ["", "M40 46 l6 6 l-4 5", "M40 46 l6 6 l-4 5 l7 6 M62 40 l-5 7 l5 5", "M40 46 l6 6 l-4 5 l7 6 l-3 7 M62 40 l-5 7 l5 5 l-6 6 M30 64 l8 -3 l3 6"][stage || 0];
+    return `<svg viewBox="0 0 100 100"><ellipse cx="50" cy="94" rx="26" ry="4" fill="#000" opacity=".08"/>` +
+      `<path d="M50 8 C72 8 84 42 84 62 C84 82 69 94 50 94 C31 94 16 82 16 62 C16 42 28 8 50 8Z" fill="hsl(${h} 80% 93%)" stroke="hsl(${h} 45% 62%)" stroke-width="3"/>` +
+      `<circle cx="36" cy="40" r="5" fill="hsl(${h} 70% 80%)"/><circle cx="62" cy="66" r="7" fill="hsl(${h} 70% 82%)"/><circle cx="64" cy="30" r="3.5" fill="hsl(${h} 70% 82%)"/>` +
+      (cr ? `<path d="${cr}" fill="none" stroke="hsl(${h} 40% 40%)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>` : "") + `</svg>`;
+  }
+  function charaSvg(x) {               // チャッピーの 絵が とどくまでの 仮の キャラ
+    const h = hue(x.i), d = `hsl(${h} 50% 45%)`;
+    return `<svg viewBox="0 0 100 100"><ellipse cx="50" cy="95" rx="28" ry="4" fill="#000" opacity=".1"/>` +
+      `<path d="M26 86 q-4 8 6 8 h10 M74 86 q4 8 -6 8 h-10" fill="hsl(${h} 70% 72%)" stroke="${d}" stroke-width="2.5"/>` +
+      `<path d="M50 10 C74 10 88 40 88 60 C88 80 72 92 50 92 C28 92 12 80 12 60 C12 40 26 10 50 10Z" fill="hsl(${h} 85% 80%)" stroke="${d}" stroke-width="3"/>` +
+      `<path d="M14 58 q-9 -4 -8 -14 M86 58 q9 -4 8 -14" fill="none" stroke="${d}" stroke-width="3" stroke-linecap="round"/>` +
+      `<ellipse cx="50" cy="66" rx="22" ry="20" fill="#fffaf0" opacity=".95"/>` +
+      `<circle cx="38" cy="36" r="5.5" fill="#3a2e22"/><circle cx="62" cy="36" r="5.5" fill="#3a2e22"/><circle cx="40" cy="34" r="1.8" fill="#fff"/><circle cx="64" cy="34" r="1.8" fill="#fff"/>` +
+      `<ellipse cx="29" cy="45" rx="5" ry="3" fill="#ff8fa3" opacity=".6"/><ellipse cx="71" cy="45" rx="5" ry="3" fill="#ff8fa3" opacity=".6"/>` +
+      `<path d="M45 44 q5 5 10 0" fill="none" stroke="#3a2e22" stroke-width="2.2" stroke-linecap="round"/>` +
+      `<g transform="translate(31 47) scale(.35)">${x.s.map((p) => `<path d="${p}" fill="none" stroke="${d}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>`).join("")}</g></svg>`;
+  }
+  const charaHtml = (x) => PICS[x.k] ? `<img src="${esc(PICS[x.k])}" alt="${esc(x.name)}">` : charaSvg(x);
+
+  // ===== せん(KanjiVG の パス → 点) =====
+  function pathPts(d) {
+    const tk = d.match(/[a-zA-Z]|-?(?:\d+\.?\d*|\.\d+)(?:e-?\d+)?/g) || [];
+    const out = []; let i = 0, cmd = "", x = 0, y = 0, cx = 0, cy = 0, sx = 0, sy = 0;
+    const num = () => Number(tk[i++]);
+    const bez = (x1, y1, x2, y2, x3, y3) => {
+      for (let k = 1; k <= 12; k++) { const t = k / 12, u = 1 - t; out.push([u * u * u * x + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x3, u * u * u * y + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y3]); }
+      cx = x2; cy = y2; x = x3; y = y3;
+    };
+    while (i < tk.length) {
+      if (/[a-zA-Z]/.test(tk[i])) cmd = tk[i++];
+      const rel = cmd === cmd.toLowerCase(), ox = rel ? x : 0, oy = rel ? y : 0, C = cmd.toUpperCase();
+      if (C === "M") { x = num() + ox; y = num() + oy; sx = x; sy = y; cx = x; cy = y; out.push([x, y]); cmd = rel ? "l" : "L"; }
+      else if (C === "L") { x = num() + ox; y = num() + oy; cx = x; cy = y; out.push([x, y]); }
+      else if (C === "H") { x = num() + ox; cx = x; out.push([x, y]); }
+      else if (C === "V") { y = num() + oy; cy = y; out.push([x, y]); }
+      else if (C === "C") { const a = [num() + ox, num() + oy, num() + ox, num() + oy, num() + ox, num() + oy]; bez(...a); }
+      else if (C === "S") { const r1 = 2 * x - cx, r2 = 2 * y - cy; const a = [num() + ox, num() + oy, num() + ox, num() + oy]; bez(r1, r2, ...a); }
+      else if (C === "Z") { x = sx; y = sy; out.push([x, y]); }
+      else i++;
+    }
+    return out;
+  }
+  const PTS = {};
+  const refPts = (x) => (PTS[x.k] = PTS[x.k] || x.s.map(pathPts));
+  const plen = (p) => { let L = 0; for (let i = 1; i < p.length; i++) L += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return L; };
+  function resample(p, n) {
+    if (p.length < 2) return Array.from({ length: n }, () => p[0] || [0, 0]);
+    const L = plen(p), step = L / (n - 1), out = [p[0]]; let acc = 0, i = 1, prev = p[0];
+    while (out.length < n - 1 && i < p.length) {
+      const d = Math.hypot(p[i][0] - prev[0], p[i][1] - prev[1]);
+      if (acc + d >= step && d > 0) { const t = (step - acc) / d; const q = [prev[0] + (p[i][0] - prev[0]) * t, prev[1] + (p[i][1] - prev[1]) * t]; out.push(q); prev = q; acc = 0; }
+      else { acc += d; prev = p[i]; i++; }
+    }
+    while (out.length < n) out.push(p[p.length - 1]);
+    return out;
+  }
+  const mdist = (a, b) => a.reduce((s, q, i) => s + Math.hypot(q[0] - b[i][0], q[1] - b[i][1]), 0) / a.length;
+  // 1画を くらべる。tol: ゆるさ(109の ます)。もどり値: { ok, rev, d }
+  function judge(user, ref, tol) {
+    // 指の ぶれを ならしてから 長さを はかる
+    const sm = user.map((q, i) => { const a = user[Math.max(0, i - 2)], c = user[Math.min(user.length - 1, i + 2)]; return [(a[0] + q[0] + c[0]) / 3, (a[1] + q[1] + c[1]) / 3]; });
+    const N = 24, u = resample(user, N), r = resample(ref, N), rr = r.slice().reverse();
+    const d = mdist(u, r), dr = mdist(u, rr), Lu = plen(sm), Lr = plen(ref);
+    const shortRef = Lr < 18;
+    const lenOk = shortRef ? Lu < 50 : Lu > Lr * 0.35 && Lu < Lr * 3;
+    const t = tol + (shortRef ? 4 : 0);
+    if (!shortRef && dr + 3 < d && dr < t && lenOk) return { ok: false, rev: true, d };
+    return { ok: (shortRef ? Math.min(d, dr) : d) < t && lenOk, rev: false, d };
+  }
+
+  // ===== 字の SVG =====
+  const GRID = `<line x1="54.5" y1="2" x2="54.5" y2="107" stroke="#efe2c8" stroke-width=".8" stroke-dasharray="3 3"/><line x1="2" y1="54.5" x2="107" y2="54.5" stroke="#efe2c8" stroke-width=".8" stroke-dasharray="3 3"/>`;
+  function startDot(p, n) {
+    return `<circle cx="${p[0][0].toFixed(1)}" cy="${p[0][1].toFixed(1)}" r="4.2" fill="#ff8a3d"/><text x="${p[0][0].toFixed(1)}" y="${(p[0][1] + 1.6).toFixed(1)}" font-size="5" text-anchor="middle" fill="#fff" font-weight="800">${n}</text>`;
+  }
+
+  // ===== ホーム =====
+  let filter = "all", selMode = false; const sel = new Set();
+  function tileHtml(x) {
+    const r = SAVE[x.k] || {};
+    const steps = ["see", "quiz", "trace", "test"].map((s) => `<i class="${r[s] || (s === "test" && r.pass) ? "on" : ""}"></i>`).join("");
+    const st = r.pass ? charaHtml(x) : eggSvg(Math.min(3, ["see", "quiz", "trace"].filter((s) => r[s]).length), x.i);
+    return `<button class="tile${r.pass ? " done" : ""}${r.weak ? " weak" : ""}${sel.has(x.k) ? " sel" : ""}" data-k="${x.k}"><span class="chk"></span><span class="k">${x.k}</span><span class="dots">${steps}</span><span class="st">${st}</span></button>`;
+  }
+  function renderHome() {
+    const list = K.filter((x) => filter === "all" || (filter === "done" ? isDone(x.k) : filter === "weak" ? isWeak(x.k) : !isDone(x.k)));
+    $("grid").innerHTML = list.length ? list.map(tileHtml).join("") : `<p style="grid-column:1/-1;text-align:center;color:var(--sub)">${filter === "weak" ? "にがての 漢字は ないよ。すごい!" : "まだ ないよ。"}</p>`;
+    $("progN").textContent = nDone();
+    $("home").classList.toggle("selmode", selMode);
+    $("bSel").textContent = selMode ? "やめる" : "✏️ えらんで テスト";
+    $("bSelGo").hidden = !selMode; $("bSelGo").textContent = `テスト スタート(${sel.size})`;
+  }
+  $("grid").addEventListener("click", (e) => {
+    const t = e.target.closest(".tile"); if (!t) return;
+    if (selMode) { const k = t.dataset.k; sel.has(k) ? sel.delete(k) : sel.add(k); renderHome(); return; }
+    openKanji(t.dataset.k, "see");
+  });
+  for (const b of document.querySelectorAll(".tb[data-f]")) b.addEventListener("click", () => {
+    filter = b.dataset.f; for (const x of document.querySelectorAll(".tb[data-f]")) x.classList.toggle("on", x === b); renderHome();
+  });
+  $("bSel").addEventListener("click", () => { selMode = !selMode; sel.clear(); renderHome(); });
+  $("bSelGo").addEventListener("click", () => {
+    if (!sel.size) { toast("漢字を えらんでね"); return; }
+    queue = shuffle([...sel]); selMode = false; sel.clear(); openKanji(queue.shift(), "test");
+  });
+  $("bZukan").addEventListener("click", () => { show("zukan"); renderZukan(); });
+
+  function show(id) { for (const s of document.querySelectorAll(".screen")) s.classList.toggle("on", s.id === id); window.scrollTo(0, 0); }
+
+  // ===== 漢字の 画面 =====
+  let cur = null, step = "see", queue = [], anim = null;
+  function openKanji(k, s) { cur = BYK[k]; show("kanji"); go(s || "see"); }
+  function go(s) {
+    step = s; stopAnim();
+    $("kTitle").innerHTML = `${cur.k}<span style="font-family:var(--ui);font-size:14px;color:var(--sub);margin-left:8px">${cur.s.length}画</span>`;
+    const r = SAVE[cur.k] || {};
+    for (const b of document.querySelectorAll(".step")) { b.classList.toggle("on", b.dataset.s === s); b.classList.toggle("done", !!(r[b.dataset.s] || (b.dataset.s === "test" && r.pass))); }
+    ({ see: viewSee, quiz: viewQuiz, trace: viewTrace, test: viewTest })[s]();
+  }
+  for (const b of document.querySelectorAll(".step")) b.addEventListener("click", () => go(b.dataset.s));
+  $("kBack").addEventListener("click", () => { stopAnim(); queue = []; show("home"); renderHome(); });
+  $("kPrev").addEventListener("click", () => openKanji(K[(cur.i + K.length - 1) % K.length].k, step));
+  $("kNext").addEventListener("click", () => openKanji(K[(cur.i + 1) % K.length].k, step));
+  function mark(s) { const r = rec(cur.k); if (!r[s]) { r[s] = 1; save(); } const b = document.querySelector(`.step[data-s="${s}"]`); if (b) b.classList.add("done"); }
+
+  const rubyW = (w, hideK) => w.map(([c, y]) => y ? (c === hideK ? `<ruby class="tg">${esc(c)}<rt>&nbsp;</rt></ruby>` : `<ruby${c === cur.k ? ' class="tg"' : ""}>${esc(c)}<rt>${esc(y)}</rt></ruby>`) : esc(c)).join("");
+  const wText = (w) => w.map(([c, y]) => y || c).join("");
+  const kunHtml = (s) => { const m = /^(.*?)\((.*)\)$/.exec(s); return m ? `${esc(m[1])}<span class="ok-ri">${esc(m[2])}</span>` : esc(s); };
+
+  // 1) みる
+  function viewSee() {
+    const x = cur;
+    $("stage").innerHTML = `<div class="panel two">
+      <div><div class="kbox"><svg viewBox="0 0 109 109" id="seeSvg"></svg></div>
+        <div class="ctrl"><button class="cb main" id="aPlay">▶ 書き順</button><button class="cb" id="aPrev">◀</button><button class="cb" id="aNext">▶</button></div>
+        <div class="kakusu" id="aNo">${x.s.length}画</div></div>
+      <div class="yomi">
+        ${x.on.length ? `<h3>音読み(カタカナ)</h3><div class="row">${x.on.map((o) => `<span class="chip">${esc(o)}</span>`).join("")}</div>` : ""}
+        ${x.kun.length ? `<h3>訓読み(ひらがな)</h3><div class="row">${x.kun.map((o) => `<span class="chip kun">${kunHtml(o)}</span>`).join("")}</div>` : ""}
+        <h3>ことば</h3><div class="words">${x.w.map((w, i) => `<div class="word"><span>${rubyW(w)}</span><button class="spk" data-i="${i}" aria-label="よむ">🔊</button></div>`).join("")}</div>
+      </div></div>
+      <div class="next"><button class="cb main" id="toQuiz">よみクイズへ ▶</button></div>`;
+    let n = x.s.length; drawSee(n);
+    $("aPlay").onclick = () => playAnim();
+    $("aPrev").onclick = () => { stopAnim(); n = Math.max(1, (seeN || x.s.length) - 1); drawSee(n); };
+    $("aNext").onclick = () => { stopAnim(); n = Math.min(x.s.length, (seeN >= x.s.length ? 0 : seeN) + 1); drawSee(n); };
+    for (const b of document.querySelectorAll(".spk")) b.onclick = () => speak(wText(x.w[+b.dataset.i]));
+    $("toQuiz").onclick = () => go("quiz");
+    mark("see");
+    setTimeout(playAnim, 300);
+  }
+  let seeN = 0;
+  function drawSee(n, partial) {   // n 画めまで。partial: n 画めの 進み(0〜1)
+    seeN = n; const x = cur, svg = $("seeSvg"); if (!svg) return;
+    let h = GRID;
+    x.s.forEach((p, i) => { h += `<path d="${p}" fill="none" stroke="#e8e0d2" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`; });
+    x.s.forEach((p, i) => {
+      if (i < n - 1 || (i === n - 1 && partial == null)) h += `<path d="${p}" fill="none" stroke="${i === n - 1 ? "#e5671c" : "#3a2e22"}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
+    });
+    if (partial != null) h += `<path id="animP" d="${x.s[n - 1]}" fill="none" stroke="#e5671c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
+    const pts = refPts(x);
+    h += startDot(pts[Math.max(0, n - 1)], n);
+    svg.innerHTML = h;
+    if (partial != null) { const pe = $("animP"), L = pe.getTotalLength(); pe.style.strokeDasharray = L; pe.style.strokeDashoffset = L * (1 - partial); }
+    const no = $("aNo"); if (no) no.textContent = `${n} / ${x.s.length}画`;
+  }
+  function playAnim() {
+    stopAnim(); const x = cur; let i = 1, t0 = performance.now(); const per = 650, gap = 220;
+    const tick = (t) => {
+      const e = t - t0;
+      if (e < per) drawSee(i, e / per);
+      else if (e < per + gap) drawSee(i);
+      else { if (i >= x.s.length) { drawSee(x.s.length); anim = null; return; } i++; t0 = t; }
+      anim = requestAnimationFrame(tick);
+    };
+    anim = requestAnimationFrame(tick);
+  }
+  function stopAnim() { if (anim) cancelAnimationFrame(anim); anim = null; }
+
+  // 2) よみクイズ
+  const kata2hira = (s) => s.replace(/[\u30a1-\u30f6]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+  function readingsOf(x) {
+    const set = new Set();
+    for (const w of x.w) for (const [c, y] of w) if (c === x.k && y) set.add(y);
+    for (const o of x.on) set.add(kata2hira(o).toLowerCase());
+    for (const k of x.kun) set.add(k.replace(/\(.*$/, ""));
+    return [...set];
+  }
+  function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  function viewQuiz() {
+    const x = cur, qs = shuffle(x.w.slice()).slice(0, 3);
+    let qi = 0, miss = 0;
+    const one = () => {
+      const w = qs[qi], ans = w.find(([c]) => c === x.k)[1];
+      // まちがいの 答え:同じ 字の ほかの 読み → ほかの 字の 読み(長さが 近い もの)
+      const own = readingsOf(x).filter((r) => r !== ans);
+      const other = shuffle(K.filter((y) => y !== x).flatMap(readingsOf).filter((r) => r !== ans && Math.abs(r.length - ans.length) <= 1));
+      const wrong = [...new Set(shuffle(own).concat(other))].slice(0, 2);
+      const ch = shuffle([ans, ...wrong]);
+      $("stage").innerHTML = `<div class="panel quiz"><div class="qnum">${qi + 1} / ${qs.length}</div>
+        <div class="qword">${rubyW(w, x.k)}</div>
+        <div class="qq">オレンジの 字の よみかたは?</div>
+        <div class="choices">${ch.map((c) => `<button class="choice" data-c="${esc(c)}">${esc(c)}</button>`).join("")}</div></div>`;
+      let done = false;
+      for (const b of document.querySelectorAll(".choice")) b.onclick = () => {
+        if (done) return;
+        if (b.dataset.c === ans) {
+          done = true; b.classList.add("ok"); flash(true); sOk(); speak(wText(w));
+          const tg = document.querySelector(".qword ruby.tg rt"); if (tg) tg.textContent = ans;
+          setTimeout(() => { qi++; if (qi < qs.length) one(); else finish(); }, 1100);
+        } else { b.classList.add("ng"); miss++; flash(false); sNg(); }
+      };
+    };
+    const finish = () => {
+      mark("quiz");
+      $("stage").innerHTML = `<div class="panel quiz"><div style="font-size:64px">${miss ? "👍" : "🌟"}</div><div class="qq" style="font-size:22px">${miss ? "よく がんばったね!" : "ぜんぶ せいかい!"}</div>
+        <div class="next"><button class="cb" id="again">もう いちど</button>&nbsp;<button class="cb main" id="toTrace">なぞるへ ▶</button></div></div>`;
+      $("again").onclick = () => go("quiz"); $("toTrace").onclick = () => go("trace");
+    };
+    one();
+  }
+
+  // 3) なぞる / 4) かく
+  function board(mode) {   // mode: trace | test
+    const x = cur, pts = refPts(x), N = x.s.length;
+    let done = 0, missHere = 0, miss = 0, drawing = null, inks = [];
+    const svg = $("bSvg"), cv = $("bCv"), ctx = cv.getContext("2d");
+    const fit = () => { const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1; cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); ctx.setTransform(cv.width / 109, 0, 0, cv.height / 109, 0, 0); redrawInk(); };
+    const redrawInk = () => {
+      ctx.clearRect(0, 0, 109, 109); ctx.lineCap = "round"; ctx.lineJoin = "round";
+      for (const p of inks.concat(drawing ? [drawing] : [])) { ctx.strokeStyle = "#2a2018"; ctx.lineWidth = 5; ctx.beginPath(); p.forEach((q, i) => (i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]))); ctx.stroke(); }
+    };
+    const paint = (hint) => {
+      let h = GRID;
+      if (mode === "trace") x.s.forEach((p) => { h += `<path d="${p}" fill="none" stroke="#e9e2d6" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`; });
+      x.s.forEach((p, i) => { if (i < done && mode === "trace") h += `<path d="${p}" fill="none" stroke="#3a2e22" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`; });
+      if (done < N && (mode === "trace" || hint)) h += startDot(pts[done], done + 1);
+      if (hint) h += `<path id="hintP" d="${x.s[done]}" fill="none" stroke="#ff8a3d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>`;
+      svg.innerHTML = h;
+      if (hint) { const pe = $("hintP"), L = pe.getTotalLength(); pe.style.strokeDasharray = L; pe.style.strokeDashoffset = L; pe.animate([{ strokeDashoffset: L }, { strokeDashoffset: 0 }], { duration: 700, fill: "forwards" }); }
+    };
+    const pos = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 109, (e.clientY - r.top) / r.height * 109]; };
+    cv.onpointerdown = (e) => { if (done >= N) return; e.preventDefault(); cv.setPointerCapture(e.pointerId); drawing = [pos(e)]; redrawInk(); };
+    cv.onpointermove = (e) => { if (!drawing) return; e.preventDefault(); const q = pos(e), l = drawing[drawing.length - 1]; if (Math.hypot(q[0] - l[0], q[1] - l[1]) > 0.8) { drawing.push(q); redrawInk(); } };
+    const up = () => {
+      if (!drawing) return; const user = drawing; drawing = null;
+      if (user.length < 2) user.push([user[0][0] + 0.5, user[0][1] + 0.5]);
+      const tol = mode === "trace" ? 13 : 19;
+      const r = judge(user, pts[done], tol);
+      let wrongOrder = false;
+      if (!r.ok && mode === "test") for (let j = done + 1; j < N; j++) if (judge(user, pts[j], tol).ok) { wrongOrder = true; break; }
+      if (r.ok) {
+        done++; missHere = 0; sStroke();
+        if (mode === "test") inks.push(user);
+        redrawInk(); paint(false);
+        setMsg(done < N ? (mode === "trace" ? `${done + 1}画め` : "") : "", "");
+        if (done >= N) finish();
+      } else {
+        miss++; missHere++; sNg(); redrawInk();
+        $("bBox").classList.remove("shake"); void $("bBox").offsetWidth; $("bBox").classList.add("shake");
+        setMsg(r.rev ? "むきが ちがうよ" : wrongOrder ? "書き順が ちがうよ" : mode === "trace" ? "うすい 線を なぞってね" : "ちがうよ。もう いちど", "ng");
+        if (mode === "trace" || missHere >= 2) paint(true);
+        if (mode === "test") updLives();
+      }
+    };
+    cv.onpointerup = up; cv.onpointercancel = up;
+    const setMsg = (t, c) => { const m = $("bMsg"); m.textContent = t; m.className = "msg " + (c || ""); };
+    const LIVES = 3;
+    const updLives = () => { const el = $("bLives"); if (el) el.textContent = "❤️".repeat(Math.max(0, LIVES - miss)) + "🤍".repeat(Math.min(LIVES, miss)); };
+    const finish = () => {
+      if (mode === "trace") {
+        mark("trace"); flash(true); sOk(); setMsg("できた! じょうず!", "ok");
+        $("bCtrl").innerHTML = `<button class="cb" id="again">もう いちど</button><button class="cb main" id="toTest">かくテストへ ▶</button>`;
+        $("again").onclick = () => go("trace"); $("toTest").onclick = () => go("test");
+        return;
+      }
+      const pass = miss < LIVES, r = rec(cur.k), first = pass && !r.pass;
+      if (pass) { r.test = 1; r.pass = r.pass || new Date().toISOString().slice(0, 10); r.weak = 0; }
+      else { r.weak = 1; }
+      save();
+      // 字を きれいな 形で 見せる
+      let h = GRID; x.s.forEach((p) => { h += `<path d="${p}" fill="none" stroke="${pass ? "#2fa86b" : "#e0483c"}" stroke-width="2" stroke-linecap="round" opacity=".55"/>`; });
+      svg.innerHTML = h;
+      flash(pass); pass ? sOk() : sNg();
+      setMsg(pass ? (miss ? "ごうかく!" : "ごうかく! パーフェクト!") : "おしい! もう いちど ちょうせん しよう", pass ? "ok" : "ng");
+      const nxt = queue.length ? `<button class="cb main" id="qNext">つぎの 漢字へ ▶(のこり ${queue.length})</button>` : `<button class="cb main" id="toHome">漢字を えらぶ</button>`;
+      $("bCtrl").innerHTML = `<button class="cb" id="again">もう いちど</button>${nxt}`;
+      $("again").onclick = () => go("test");
+      if ($("qNext")) $("qNext").onclick = () => openKanji(queue.shift(), "test");
+      if ($("toHome")) $("toHome").onclick = () => { show("home"); renderHome(); };
+      if (first) setTimeout(() => hatch(cur), 700);
+      const b = document.querySelector('.step[data-s="test"]'); if (b && pass) b.classList.add("done");
+    };
+    $("bErase").onclick = () => { done = 0; missHere = 0; inks = []; if (mode === "trace") miss = 0; redrawInk(); paint(false); setMsg(mode === "trace" ? "1画め" : "", ""); updLives(); };
+    $("bHint").onclick = () => { if (done < N) { paint(true); if (mode === "test") { miss++; updLives(); setMsg("ヒントを 見たよ(❤️ 1つ)", "ng"); } } };
+    new ResizeObserver(fit).observe(cv); fit(); paint(false);
+    setMsg(mode === "trace" ? "1画め から なぞろう" : "", ""); updLives();
+  }
+  function boardHtml(top, mode) {
+    return `<div class="panel">${top}
+      <div class="kbox" id="bBox"><svg viewBox="0 0 109 109" id="bSvg"></svg><canvas id="bCv"></canvas></div>
+      <div class="msg" id="bMsg"></div>${mode === "test" ? `<div class="lives" id="bLives"></div>` : ""}
+      <div class="ctrl" id="bCtrl"><button class="cb" id="bErase">けす</button><button class="cb" id="bHint">ヒント</button></div></div>`;
+  }
+  function viewTrace() {
+    $("stage").innerHTML = boardHtml(`<div class="prompt">${esc(cur.k)} を なぞろう</div>`, "trace");
+    board("trace");
+  }
+  function viewTest() {
+    const x = cur, w = x.w[Math.floor(Math.random() * x.w.length)];
+    const prompt = w.map(([c, y]) => c === x.k ? `<ruby class="bl"><span class="blank"></span><rt>${esc(y)}</rt></ruby>` : y ? `<ruby>${esc(c)}<rt>${esc(y)}</rt></ruby>` : esc(c)).join("");
+    $("stage").innerHTML = boardHtml(`<div class="prompt">${prompt}<button class="spk" id="tSpk" style="vertical-align:middle;margin-left:10px">🔊</button></div><div class="qq" style="text-align:center">□に 入る 漢字を 書こう(書き順も 見るよ)</div>`, "test");
+    $("tSpk").onclick = () => speak(wText(w));
+    board("test");
+  }
+
+  // ===== たまごが かえる =====
+  function hatch(x) {
+    const st = $("hStage");
+    st.innerHTML = `<div class="egg" id="hEgg">${eggSvg(1, x.i)}</div><div class="chara" id="hChara">${charaHtml(x)}</div>`;
+    $("hMsg").className = ""; $("hMsg").textContent = ""; $("hOk").className = "cb main";
+    $("hatch").classList.add("on");
+    const egg = $("hEgg");
+    setTimeout(() => { egg.innerHTML = eggSvg(2, x.i); egg.classList.add("crack"); tone([400, 500], 0.08, "triangle"); }, 900);
+    setTimeout(() => { egg.innerHTML = eggSvg(3, x.i); tone([500, 650], 0.08, "triangle"); }, 1700);
+    setTimeout(() => {
+      egg.classList.add("gone"); $("hChara").classList.add("on"); sFan(); confetti();
+      $("hMsg").innerHTML = `「${esc(x.k)}」の ${esc(x.name)}が<br>なかまに なった!`; $("hMsg").className = "on"; $("hOk").className = "cb main on";
+    }, 2500);
+  }
+  $("hOk").addEventListener("click", () => { $("hatch").classList.remove("on"); for (const c of document.querySelectorAll(".conf")) c.remove(); });
+  function confetti() {
+    const cols = ["#ff8a3d", "#2fa86b", "#4aa3df", "#f5c542", "#ff6fa3"];
+    for (let i = 0; i < 70; i++) {
+      const c = document.createElement("div"); c.className = "conf";
+      c.style.left = Math.random() * 100 + "vw"; c.style.background = cols[i % cols.length];
+      c.style.animationDuration = 1.8 + Math.random() * 1.8 + "s"; c.style.animationDelay = Math.random() * 0.6 + "s";
+      document.body.appendChild(c);
+    }
+  }
+
+  // ===== ずかん =====
+  function renderZukan() {
+    $("zN").textContent = nDone();
+    $("zgrid").innerHTML = K.map((x) => isDone(x.k)
+      ? `<button class="zc" data-k="${x.k}"><div class="pic">${charaHtml(x)}</div><div class="kk">${x.k}</div><div class="nm">${esc(x.name)}</div></button>`
+      : `<button class="zc locked" data-k="${x.k}"><div class="pic">${eggSvg(0, x.i)}</div><div class="kk">${x.k}</div><div class="nm">？？？</div></button>`).join("");
+  }
+  $("zgrid").addEventListener("click", (e) => {
+    const t = e.target.closest(".zc"); if (!t) return; const x = BYK[t.dataset.k];
+    if (!isDone(x.k)) { $("mbox").innerHTML = `<div class="big">${eggSvg(0, x.i)}</div><div class="kk">${x.k}</div><p>「${x.k}」の かくテストに ごうかくすると<br>たまごが かえるよ。</p><button class="cb main" id="mGo">れんしゅう する</button>`; }
+    else { const d = SAVE[x.k].pass; $("mbox").innerHTML = `<div class="big">${charaHtml(x)}</div><h2>${esc(x.name)}</h2><div class="kk">${x.k}</div><p>${d ? d.slice(5).replace("-", "月") + "日に なかまに なったよ" : ""}</p><button class="cb main" id="mGo">もう いちど れんしゅう</button>`; }
+    $("modal").classList.add("on");
+    $("mGo").onclick = () => { $("modal").classList.remove("on"); openKanji(x.k, isDone(x.k) ? "test" : "see"); };
+  });
+  $("modal").addEventListener("click", (e) => { if (e.target.id === "modal") $("modal").classList.remove("on"); });
+  $("zBack").addEventListener("click", () => { show("home"); renderHome(); });
+
+  // ===== はじめ =====
+  $("logoEgg").innerHTML = `<svg viewBox="0 0 100 100" style="width:54px;height:54px">${eggSvg(2, 3).replace(/^<svg[^>]*>|<\/svg>$/g, "")}</svg>`;
+  $("progEgg").innerHTML = eggSvg(0, 10);
+  $("bgk").innerHTML = Array.from({ length: 18 }, (_, i) => `<span style="left:${(i * 53) % 100}%;top:${(i * 37) % 100}%;transform:rotate(${(i * 23) % 40 - 20}deg)">${K[(i * 7) % 80].k}</span>`).join("");
+  window.__KT = { K, judge, refPts, SAVE: () => SAVE, openKanji, go };
+  renderHome();
+})();
+</script>
+</body>
+</html>
