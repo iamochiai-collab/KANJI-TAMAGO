@@ -110,7 +110,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 
 /* 学年 */
 .gtabs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 0 0 12px; }
-.gt { background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 8px 2px 6px; font-weight: 800; font-size: 17px; color: var(--ink); line-height: 1.2; }
+.gt { background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 8px 2px 6px; font-weight: 800; font-size: 21px; color: var(--ink); line-height: 1.2; }
 .gt small { display: block; font-size: 11px; color: var(--sub); font-weight: 700; }
 .gt.on { background: var(--main); border-color: var(--main-d); color: #fff; }
 .gt.on small { color: #fff; }
@@ -172,7 +172,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 <!-- ホーム -->
 <section class="screen on" id="home">
   <div class="home-head">
-    <div class="logo"><span id="logoEgg"></span><h1>カンジタマゴ<small id="subT">1年生の 漢字 80字</small></h1></div>
+    <div class="logo"><span id="logoEgg"></span><h1>カンジタマゴ<small id="subT">漢字① 80字</small></h1></div>
     <div class="prog"><span class="egg-mini" id="progEgg"></span>なかま <b id="progN">0</b> / <span id="progM">80</span></div>
   </div>
   <div class="gtabs" data-gt></div>
@@ -255,7 +255,7 @@ const CHARA_PICS = {"一": "assets/chara/4e00.webp", "二": "assets/chara/4e8c.w
   try { const g = Number(localStorage.getItem(GKEY)); if (BYG[g]) grade = g; } catch (e) { /* むし */ }
   const nDone = (g) => BYG[g].filter((x) => isDone(x.k)).length;
   function renderTabs() {
-    const h = GN.map((g) => `<button class="gt${g === grade ? " on" : ""}" data-g="${g}">${g}年<small>${nDone(g)}/${BYG[g].length}</small></button>`).join("");
+    const h = GN.map((g) => `<button class="gt${g === grade ? " on" : ""}" data-g="${g}">${"①②③④⑤⑥"[g - 1]}<small>${nDone(g)}/${BYG[g].length}</small></button>`).join("");
     for (const el of document.querySelectorAll("[data-gt]")) el.innerHTML = h;
   }
   function setGrade(g) { grade = g; sel.clear(); try { localStorage.setItem(GKEY, String(g)); } catch (e) { /* むし */ } }
@@ -385,7 +385,7 @@ const CHARA_PICS = {"一": "assets/chara/4e00.webp", "二": "assets/chara/4e8c.w
     renderTabs();
     const list = BYG[grade].filter((x) => filter === "all" || (filter === "done" ? isDone(x.k) : filter === "weak" ? isWeak(x.k) : !isDone(x.k)));
     $("grid").innerHTML = list.length ? list.map(tileHtml).join("") : `<p style="grid-column:1/-1;text-align:center;color:var(--sub)">${filter === "weak" ? "にがての 漢字は ないよ。すごい!" : "まだ ないよ。"}</p>`;
-    $("progN").textContent = nDone(grade); $("progM").textContent = BYG[grade].length; $("subT").textContent = `${grade}年生の 漢字 ${BYG[grade].length}字`;
+    $("progN").textContent = nDone(grade); $("progM").textContent = BYG[grade].length; $("subT").textContent = `漢字${"①②③④⑤⑥"[grade - 1]} ${BYG[grade].length}字`;
     $("home").classList.toggle("selmode", selMode);
     $("bSel").textContent = selMode ? "やめる" : "✏️ えらんで テスト";
     $("bSelGo").hidden = !selMode; $("bSelGo").textContent = `テスト スタート(${sel.size})`;
