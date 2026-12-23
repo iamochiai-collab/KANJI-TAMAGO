@@ -47,6 +47,8 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .tile .dots i { width: 7px; height: 7px; border-radius: 50%; background: #ead9b8; }
 .tile .dots i.on { background: var(--main); }
 .tile.done { background: #fff1d6; border-color: #f5c77a; box-shadow: 0 3px 0 #f5c77a; }
+.tile .st img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.tile.done .st { width: 38px; height: 38px; }
 .tile.weak::before { content: "にがて"; position: absolute; top: -8px; left: 50%; transform: translateX(-50%); font-size: 10px; font-weight: 800; background: var(--ng); color: #fff; border-radius: 99px; padding: 1px 6px; }
 .tile .chk { position: absolute; top: 4px; left: 4px; width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--line); background: #fff; display: none; }
 .selmode .tile .chk { display: block; }
@@ -311,7 +313,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
       `<path d="M45 44 q5 5 10 0" fill="none" stroke="#3a2e22" stroke-width="2.2" stroke-linecap="round"/>` +
       `<g transform="translate(31 47) scale(.35)">${x.s.map((p) => `<path d="${p}" fill="none" stroke="${d}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>`).join("")}</g></svg>`;
   }
-  const charaHtml = (x) => PICS[x.k] ? `<img src="${esc(PICS[x.k])}" alt="${esc(x.name)}">` : charaSvg(x);
+  const charaHtml = (x) => PICS[x.k] ? `<img src="${esc(PICS[x.k])}" alt="${esc(x.name)}" loading="lazy" decoding="async" draggable="false">` : charaSvg(x);
 
   // ===== せん(KanjiVG の パス → 点) =====
   function pathPts(d) {
@@ -608,6 +610,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
     board("trace");
   }
   function viewTest() {
+    if (PICS[cur.k]) new Image().src = PICS[cur.k];   // かえる ときに すぐ 出るように
     const x = cur, w = x.w[Math.floor(Math.random() * x.w.length)];
     const prompt = w.map(([c, y]) => c === x.k ? `<ruby class="bl"><span class="blank"></span><rt>${esc(y)}</rt></ruby>` : y ? `<ruby>${esc(c)}<rt>${esc(y)}</rt></ruby>` : esc(c)).join("");
     $("stage").innerHTML = boardHtml(`<div class="prompt">${prompt}<button class="spk" id="tSpk" style="vertical-align:middle;margin-left:10px">🔊</button></div><div class="qq" style="text-align:center">□に 入る 漢字を 書こう(書き順も 見るよ)</div>`, "test");

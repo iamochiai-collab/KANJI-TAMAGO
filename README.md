@@ -20,5 +20,6 @@
 - `python3 tools/build_data.py && python3 tools/build.py` → `docs/index.html`(GitHub Pages)
 - キャラの 絵:`docs/assets/chara/<漢字の 番号 16進>.png`(例 山 → `5c71.png`)を おくと 仮の 絵の かわりに 出ます
 - `python3 tools/make_prompts.py` → `prompts/chara_1.md`〜`chara_6.md`(チャッピーへの 頼み文)
+- `python3 tools/cut_chara.py 7 絵.png` … チャッピーの 4×4 の 絵(7まいめ)を 切り分けて `docs/assets/chara/` に 入れる
 - `node tools/test.js` … 判定と 画面の たしかめ
 - `node tools/test_all.js` … 1026字 ぜんぶの クイズと かくテストの たしかめ
