@@ -27,7 +27,7 @@ def cut(no, f):
     gap = lambda a, b: max(0, st[a, 0] - st[b, 0] - st[b, 2], st[b, 0] - st[a, 0] - st[a, 2]) + max(0, st[a, 1] - st[b, 1] - st[b, 3], st[b, 1] - st[a, 1] - st[a, 3])
     for i in ids:                                              # 小さい かざりは いちばん 近い キャラに
         if i in main.values(): continue
-        c = min(main, key=lambda c: (gap(i, main[c]), np.hypot(*(cen[i] - cen[main[c]])))); own[c].append(i)
+        c = min(main, key=lambda c: (gap(i, main[c]) + (0 if c == cell(i) else 60), np.hypot(*(cen[i] - cen[main[c]])))); own[c].append(i)
     want = [(k // 4, k % 4) for k in range(len(part))]
     assert sorted(main) == want, (no, f, sorted(set(want) ^ set(main)))
     soft = cv2.GaussianBlur(fg * 255, (3, 3), 0)
