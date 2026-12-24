@@ -143,6 +143,18 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .mbox .kk { font-family: var(--kk); font-size: 30px; font-weight: 600; }
 .mbox p { color: var(--sub); margin: 6px 0 14px; line-height: 1.6; }
 
+/* きろくの ほぞん */
+#mbox.kr { width: min(560px, 100%); max-height: calc(100dvh - 32px); overflow: auto; text-align: left; }
+.kr h2 { margin: 0 44px 4px 0; font-size: 23px; }
+.kr h3 { margin: 16px 0 4px; font-size: 17px; color: var(--main-d); }
+.kr p { margin: 4px 0 8px; font-size: 14px; }
+.kr .kr-x { position: absolute; right: 14px; top: 14px; width: 42px; height: 42px; border-radius: 50%; border: 2px solid var(--line); background: #fff; font-weight: 800; font-size: 18px; }
+.kr .kr-now { background: #fff1d6; border-radius: 14px; padding: 10px 14px; font-weight: 800; color: var(--ink); }
+.kr .kr-b { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.kr input[type=text], .kr textarea { width: 100%; font: inherit; font-size: 16px; border: 2px solid var(--line); border-radius: 12px; padding: 8px 12px; background: #fff; color: var(--ink); -webkit-user-select: text; user-select: text; }
+.kr textarea { height: 64px; font-size: 16px; font-family: monospace; word-break: break-all; margin-bottom: 8px; }
+.kr .kr-qr svg { display: block; width: min(360px, 100%); height: auto; margin: 6px auto; background: #fff; }
+
 /* たまごが かえる */
 .hatch { position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center; flex-direction: column; background: radial-gradient(circle at 50% 45%, #fffbe8 0, #ffe2a8 55%, #ffb978 100%); }
 .hatch.on { display: flex; }
@@ -182,6 +194,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
     <button class="tb" data-f="weak">にがて</button>
     <button class="tb" data-f="done">なかま</button>
     <button class="tb" id="bZukan">📖 ずかん</button>
+    <button class="tb" id="bKiroku">💾 きろく</button>
     <button class="tb" id="bSel">✏️ えらんで テスト</button>
     <button class="tb go" id="bSelGo" hidden>テスト スタート</button>
   </div>
@@ -223,6 +236,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 <div class="mark" id="mark"></div>
 <div class="toast" id="toast"></div>
 
+<script>/*QR*/</script>
 <script>
 /*DATA*/
 (() => {
@@ -244,7 +258,15 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   let SAVE = {};
   try { SAVE = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { SAVE = {}; }
   const rec = (k) => (SAVE[k] = SAVE[k] || {});
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(SAVE)); } catch (e) { /* むし */ } };
+  let saveNg = false, persistAsked = false;
+  const save = () => {
+    try { localStorage.setItem(KEY, JSON.stringify(SAVE)); saveNg = false; }
+    catch (e) { if (!saveNg) toast("この ブラウザでは きろくが のこせないよ"); saveNg = true; return false; }
+    // ブラウザに「かってに けさないで」と たのむ(できる ブラウザだけ)
+    if (!persistAsked) { persistAsked = true; try { navigator.storage.persist().catch(() => {}); } catch (e) { /* なし */ } }
+    return true;
+  };
+  const today = () => { const d = new Date(), z = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
   const isDone = (k) => !!(SAVE[k] && SAVE[k].pass);
   const isWeak = (k) => !!(SAVE[k] && SAVE[k].weak);
   // 学年
@@ -578,7 +600,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
         return;
       }
       const pass = miss < LIVES, r = rec(cur.k), first = pass && !r.pass;
-      if (pass) { r.test = 1; r.pass = r.pass || new Date().toISOString().slice(0, 10); r.weak = 0; }
+      if (pass) { r.test = 1; r.pass = r.pass || today(); r.weak = 0; }
       else { r.weak = 1; }
       save();
       // 字を きれいな 形で 見せる
@@ -651,21 +673,175 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
       : `<button class="zc locked" data-k="${x.k}"><div class="pic">${eggSvg(0, x.i)}</div><div class="kk">${x.k}</div><div class="nm">？？？</div></button>`).join("");
   }
   $("zgrid").addEventListener("click", (e) => {
-    const t = e.target.closest(".zc"); if (!t) return; const x = BYK[t.dataset.k];
+    const t = e.target.closest(".zc"); if (!t) return; const x = BYK[t.dataset.k]; $("mbox").className = "mbox";
     if (!isDone(x.k)) { $("mbox").innerHTML = `<div class="big">${eggSvg(0, x.i)}</div><div class="kk">${x.k}</div><p>「${x.k}」の かくテストに ごうかくすると<br>たまごが かえるよ。</p><button class="cb main" id="mGo">れんしゅう する</button>`; }
-    else { const d = SAVE[x.k].pass; $("mbox").innerHTML = `<div class="big">${charaHtml(x)}</div><h2>${esc(x.name)}</h2><div class="kk">${x.k}</div><p>${d ? d.slice(5).replace("-", "月") + "日に なかまに なったよ" : ""}</p><button class="cb main" id="mGo">もう いちど れんしゅう</button>`; }
+    else { const d = SAVE[x.k].pass; $("mbox").innerHTML = `<div class="big">${charaHtml(x)}</div><h2>${esc(x.name)}</h2><div class="kk">${x.k}</div><p>${md(d) ? md(d) + "に なかまに なったよ" : ""}</p><button class="cb main" id="mGo">もう いちど れんしゅう</button>`; }
     $("modal").classList.add("on");
     $("mGo").onclick = () => { $("modal").classList.remove("on"); openKanji(x.k, isDone(x.k) ? "test" : "see"); };
   });
-  $("modal").addEventListener("click", (e) => { if (e.target.id === "modal") $("modal").classList.remove("on"); });
+  $("modal").addEventListener("click", (e) => { if (e.target.id === "modal") closeBox(); });
+  // ===== きろくの ほぞん・ひっこし・もどす =====
+  //   ファイル … ぜんぶの きろく(JSON を .txt に した もの)
+  //   コード  … みじかく した もの。QRコード(#k=コード)か、文字を はりつけて うつす。サーバーには 送らない
+  const LASTKEY = "kanjiTamago.lastBackup", NAMEKEY = "kanjiTamago.name", APP_URL = "https://iamochiai-collab.github.io/KANJI-TAMAGO/";
+  const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ""; localStorage.setItem(k, v); } catch (e) { /* なし */ } return ""; };
+  const DATE = /^\d{4}-\d{2}-\d{2}$/;
+  const nPass = (o) => Object.values(o).filter((r) => r.pass).length, nHas = (o) => Object.keys(o).length;
+  // よみこんだ ものを たしかめて、つかえる ところだけに する
+  function cleanSave(o) {
+    const out = {};
+    if (!o || typeof o !== "object") return out;
+    for (const x of K) {
+      const r = Object.prototype.hasOwnProperty.call(o, x.k) ? o[x.k] : null; if (!r || typeof r !== "object") continue;
+      const q = {};
+      for (const s of ["see", "quiz", "trace", "test", "weak"]) if (r[s]) q[s] = 1;
+      if (r.pass) { q.pass = DATE.test(r.pass) ? r.pass : 1; q.test = 1; }
+      if (Object.keys(q).length) out[x.k] = q;
+    }
+    return out;
+  }
+  // 2つの きろくを あわせる(できた ことは どちらかで できて いれば のこす。日づけは はやい ほう)
+  function mergeSave(a, b) {
+    const out = cleanSave(a);
+    for (const [k, r] of Object.entries(cleanSave(b))) {
+      const q = out[k] = out[k] || {};
+      for (const s of ["see", "quiz", "trace", "test", "weak"]) if (r[s]) q[s] = 1;
+      if (r.pass) q.pass = [q.pass, r.pass].filter((d) => DATE.test(d)).sort()[0] || 1;   // 1 = 日づけが わからない
+    }
+    return out;
+  }
+  const ORD = K.map((x) => x.k).sort((a, b) => a.codePointAt(0) - b.codePointAt(0));
+  const day0 = Date.UTC(2026, 0, 1), dayN = (s) => Math.max(0, Math.min(16383, Math.round((Date.parse(s + "T00:00:00Z") - day0) / 864e5) || 0));
+  const dayS = (n) => new Date(day0 + n * 864e5).toISOString().slice(0, 10);
+  const sum = (b) => b.reduce((s, x) => (s * 31 + x) % 65521, 7);
+  function toCode(o, noDates) {
+    const bits = [], put = (v, n) => { for (let i = n - 1; i >= 0; i--) bits.push((v >> i) & 1); };
+    const dn = (s) => DATE.test(s) ? dayN(s) : 0;     // 0 = 日づけが わからない
+    o = cleanSave(o);
+    const ds = noDates ? [] : [...new Set(ORD.filter((k) => o[k] && o[k].pass).map((k) => dn(o[k].pass)))].sort((a, b) => a - b).slice(0, 255);
+    const w = ds.length > 1 ? Math.ceil(Math.log2(ds.length)) : 0;
+    put(ORD.length, 12); put(dayN(today()), 14); put(ds.length, 8); ds.forEach((d) => put(d, 14));
+    for (const k of ORD) {
+      const r = o[k];
+      if (!r) { put(0, 1); continue; }
+      put(1, 1);
+      if (r.see && r.quiz && r.trace && r.pass && !r.weak) put(0, 1);
+      else { put(1, 1); for (const s of ["see", "quiz", "trace", "pass", "weak"]) put(r[s] ? 1 : 0, 1); }
+      if (r.pass && w) put(Math.max(0, ds.indexOf(dn(r.pass))), w);
+    }
+    while (bits.length % 8) bits.push(0);
+    const by = []; for (let i = 0; i < bits.length; i += 8) by.push(parseInt(bits.slice(i, i + 8).join(""), 2));
+    const c = sum(by); by.unshift(c >> 8, c & 255);
+    const s = "A" + btoa(String.fromCharCode(...by)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    return s;
+  }
+  function fromCode(s) {
+    s = String(s).trim(); const h = s.lastIndexOf("#k="); if (h >= 0) s = s.slice(h + 3);
+    s = s.replace(/\s+/g, "");
+    if (!/^A[\w-]{20,}$/.test(s)) return null;
+    let by; try { by = [...atob(s.slice(1).replace(/-/g, "+").replace(/_/g, "/"))].map((c) => c.charCodeAt(0)); } catch (e) { return null; }
+    const c = by[0] * 256 + by[1]; by = by.slice(2); if (sum(by) !== c) return null;
+    let p = 0; const get = (n) => { let v = 0; while (n--) { v = v * 2 + ((by[p >> 3] >> (7 - (p & 7))) & 1); p++; } return v; };
+    if (get(12) !== ORD.length) return null;
+    get(14); const nd = get(8), ds = []; for (let i = 0; i < nd; i++) ds.push(get(14));
+    const w = nd > 1 ? Math.ceil(Math.log2(nd)) : 0, o = {};
+    for (const k of ORD) {
+      if (!get(1)) continue;
+      const r = {}; let pass = 1;
+      if (!get(1)) r.see = r.quiz = r.trace = 1;
+      else { for (const n of ["see", "quiz", "trace"]) if (get(1)) r[n] = 1; pass = get(1); if (get(1)) r.weak = 1; }
+      if (pass) { r.test = 1; const d = nd ? ds[w ? get(w) : 0] : 0; r.pass = d ? dayS(d) : 1; }
+      o[k] = r;
+    }
+    return cleanSave(o);
+  }
+  function fromText(s) {        // ファイルの なかみ か コード
+    try { const j = JSON.parse(String(s).replace(/^\ufeff/, "")); return j && j.app === "kanji-tamago" && j.save ? cleanSave(j.save) : null; } catch (e) { return fromCode(s); }
+  }
+  const md = (s) => DATE.test(s) ? `${+s.slice(5, 7)}月${+s.slice(8)}日` : "";
+  function openBox(html) { const m = $("mbox"); m.className = "mbox kr"; m.innerHTML = `<button class="kr-x" id="krX" aria-label="とじる">✕</button>` + html; m.scrollTop = 0; $("krX").onclick = closeBox; $("modal").classList.add("on"); }
+  function closeBox() { $("modal").classList.remove("on"); $("mbox").className = "mbox"; }
+  const inClaude = /claude/.test(location.host);
+  function kirokuBox() {
+    const last = ls(LASTKEY);
+    openBox(`<h2>💾 きろくの ほぞん</h2>
+      <div class="kr-now">いまの きろく:なかま ${nPass(SAVE)}体・れんしゅうした 漢字 ${nHas(SAVE)}字${last ? `<br><small>さいごに ファイルに ほぞん:${md(last)}</small>` : ""}</div>
+      <p>きろくは この 端末に じどうで のこっています。でも、ブラウザの データを けしたり、長い あいだ つかわなかったり すると、きえる ことが あります。ときどき ファイルに ほぞん しておくと 安心です。</p>
+      ${inClaude ? "" : `<h3>① ファイルに ほぞん</h3>
+      <p><input type="text" id="krName" maxlength="20" placeholder="ニックネームや 番号(なくても よい)" autocomplete="off"></p>
+      <div class="kr-b"><button class="cb main" id="krSave">ファイルに ほぞん</button></div>`}
+      <h3>${inClaude ? "①" : "②"} ほかの 端末へ うつす</h3>
+      <div class="kr-b"><button class="cb" id="krQr">QRコードを 出す</button><button class="cb" id="krCopy">コードを コピー</button></div><div class="kr-qr" id="krQrBox"></div>
+      <h3>${inClaude ? "②" : "③"} きろくを もどす</h3>
+      <div class="kr-b"><button class="cb" id="krPick">ファイルを えらぶ</button><button class="cb" id="krPaste">コードを 入れる</button></div>
+      <input type="file" id="krFile" accept=".txt,.json,text/plain,application/json" hidden><div id="krIn" style="margin-top:8px" hidden><textarea id="krCode" placeholder="ここに コードを はりつける" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea><button class="cb main" id="krRead">よみこむ</button></div>`);
+    if ($("krName")) { $("krName").value = ls(NAMEKEY); $("krName").oninput = () => ls(NAMEKEY, $("krName").value.trim()); $("krSave").onclick = saveFile; }
+    $("krQr").onclick = () => {
+      if (!nHas(SAVE)) { toast("まだ きろくが ないよ"); return; }
+      // こまかすぎると カメラで よめないので、長い ときは なかまに なった 日づけを はぶく
+      let c = toCode(SAVE); if (c.length > 450) c = toCode(SAVE, true);
+      const q = qrcode(0, "L"); q.addData((/^https?:$/.test(location.protocol) && !inClaude ? location.origin + location.pathname : APP_URL) + "#k=" + c); q.make();
+      $("krQrBox").innerHTML = q.createSvgTag({ cellSize: 4, margin: 16, scalable: true }) + `<p style="text-align:center">あたらしい 端末の カメラで よむと、カンジタマゴが ひらいて きろくを うつせます。(きろくが 多い ときは、なかまに なった 日づけは うつりません。日づけも のこす ときは ファイルか コードで)</p>`;
+      $("krQrBox").scrollIntoView({ block: "nearest" });
+    };
+    $("krCopy").onclick = async () => {
+      if (!nHas(SAVE)) { toast("まだ きろくが ないよ"); return; }
+      const c = toCode(SAVE);
+      try { await navigator.clipboard.writeText(c); toast("コードを コピーしたよ"); }
+      catch (e) { $("krQrBox").innerHTML = `<p>この コードを ぜんぶ えらんで コピーしてね。</p><textarea readonly>${c}</textarea>`; $("krQrBox").querySelector("textarea").select(); }
+    };
+    $("krPick").onclick = () => $("krFile").click();
+    $("krFile").onchange = async () => { const f = $("krFile").files[0]; $("krFile").value = ""; if (!f) return; let s = ""; try { if (f.size < 2e6) s = await f.text(); } catch (e) { /* よめない */ } askLoad(fromText(s)); };
+    $("krPaste").onclick = () => { $("krIn").hidden = false; $("krCode").focus(); };
+    $("krRead").onclick = () => askLoad(fromText($("krCode").value));
+  }
+  async function saveFile() {
+    if (!nHas(SAVE)) { toast("まだ きろくが ないよ"); return; }
+    const nm = ls(NAMEKEY).replace(/[\\/:*?"<>|#%&.\s]+/g, "_").slice(0, 20);
+    const name = `カンジタマゴ_${nm ? nm + "_" : ""}${today()}.txt`;
+    const file = new File([JSON.stringify({ app: "kanji-tamago", v: 1, date: today(), save: cleanSave(SAVE) })], name, { type: "text/plain" });
+    // iPad・スマホは「きょうゆう」から(ファイルに ほぞん・ドライブ など)。パソコンは ダウンロード
+    const touch = navigator.maxTouchPoints > 1 && /iP(ad|hone|od)|Android|Macintosh/.test(navigator.userAgent);
+    let ok = false;
+    if (touch && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); ok = true; } catch (e) { if (e && e.name === "AbortError") return; }
+    }
+    if (!ok) {
+      const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    }
+    ls(LASTKEY, today()); toast("ファイルに したよ"); kirokuBox();
+  }
+  // よみこんだ きろくを どう するか きく
+  function askLoad(o) {
+    if (!o || !nHas(o)) { toast("カンジタマゴの きろくでは ないみたい"); return; }
+    const apply = (n) => { SAVE = n; const ok = save(); closeBox(); show("home"); renderHome(); if (ok) toast("きろくを もどしたよ"); };
+    if (!nHas(SAVE)) { openBox(`<h2>きろくを もどす</h2><div class="kr-now">なかま ${nPass(o)}体・れんしゅうした 漢字 ${nHas(o)}字</div><p>この きろくを この 端末に 入れます。</p><div class="kr-b"><button class="cb main" id="krOk">もどす</button></div>`); $("krOk").onclick = () => apply(o); return; }
+    const m = mergeSave(SAVE, o);
+    openBox(`<h2>きろくを もどす</h2>
+      <div class="kr-now">よみこんだ きろく:なかま ${nPass(o)}体・${nHas(o)}字<br>この 端末の きろく:なかま ${nPass(SAVE)}体・${nHas(SAVE)}字</div>
+      <h3>あわせる(おすすめ)</h3><p>どちらの きろくも のこります。なかまは ${nPass(m)}体に なります。</p><div class="kr-b"><button class="cb main" id="krM">あわせる</button></div>
+      <h3>いれかえる</h3><p>この 端末の いまの きろくは きえて、よみこんだ きろくだけに なります。べつの 子の きろくに かえる ときは こちら。</p><div class="kr-b"><button class="cb" id="krR">いれかえる</button></div>`);
+    $("krM").onclick = () => apply(m);
+    $("krR").onclick = () => { const b = $("krR"); if (b.dataset.sure) { apply(o); return; } b.dataset.sure = "1"; b.textContent = "いまの きろくは きえるよ。ほんとうに いれかえる"; };
+  }
+  $("bKiroku").addEventListener("click", kirokuBox);
+  function loadHash() {
+    if (!location.hash.startsWith("#k=")) return;
+    const o = fromCode(location.hash);
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* なし */ }
+    askLoad(o);
+  }
+  window.addEventListener("hashchange", loadHash);
+
   $("zBack").addEventListener("click", () => { show("home"); renderHome(); });
 
   // ===== はじめ =====
   $("logoEgg").innerHTML = `<svg viewBox="0 0 100 100" style="width:54px;height:54px">${eggSvg(2, 3).replace(/^<svg[^>]*>|<\/svg>$/g, "")}</svg>`;
   $("progEgg").innerHTML = eggSvg(0, 10);
   $("bgk").innerHTML = Array.from({ length: 18 }, (_, i) => `<span style="left:${(i * 53) % 100}%;top:${(i * 37) % 100}%;transform:rotate(${(i * 23) % 40 - 20}deg)">${K[(i * 7) % 80].k}</span>`).join("");
-  window.__KT = { K, judge, refPts, SAVE: () => SAVE, openKanji, go };
+  window.__KT = { K, judge, refPts, SAVE: () => SAVE, openKanji, go, toCode, fromCode, fromText, mergeSave, setSave: (o) => { SAVE = o; save(); renderHome(); } };
   renderHome();
+  loadHash();
 })();
 </script>
 <script data-goatcounter="https://megane-print.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>

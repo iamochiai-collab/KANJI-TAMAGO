@@ -12,7 +12,7 @@ if cdir.exists():
             f = cdir / f"{ord(x['k']):x}.{ext}"
             if f.exists(): pics[x['k']] = f"assets/chara/{f.name}"; break
 blk = 'const KANJI = ' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';\nconst CHARA_PICS = ' + json.dumps(pics, ensure_ascii=False) + ';'
-html = (root / 'src' / 'app.html').read_text(encoding='utf-8').replace('/*DATA*/', blk)
+html = (root / 'src' / 'app.html').read_text(encoding='utf-8').replace('/*QR*/', (root / 'vendor' / 'qrcode.min.js').read_text(encoding='utf-8')).replace('/*DATA*/', blk)
 (root / 'docs').mkdir(exist_ok=True)
 (root / 'docs' / 'index.html').write_text(html, encoding='utf-8')
 print('docs/index.html', len(html) // 1024, 'KB  絵', len(pics))
