@@ -158,7 +158,8 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 /* たまごが かえる */
 .hatch { position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center; flex-direction: column; background: radial-gradient(circle at 50% 45%, #fffbe8 0, #ffe2a8 55%, #ffb978 100%); }
 .hatch.on { display: flex; }
-.hatch .stage { width: min(70vw, 340px); aspect-ratio: 1; position: relative; }
+.hatch .stage { width: min(70vw, 340px, 52vh); aspect-ratio: 1; position: relative; flex: none; }
+.hatch .chara img, .hatch .chara svg, .hatch .egg svg { display: block; width: 100%; height: 100%; object-fit: contain; }
 .hatch .stage > * { position: absolute; inset: 0; width: 100%; height: 100%; }
 .hatch .egg { animation: wob .5s ease-in-out infinite; transform-origin: 50% 90%; }
 .hatch .egg.crack { animation: wob .18s ease-in-out infinite; }
@@ -168,7 +169,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 @keyframes wob { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
 @keyframes pop { to { transform: scale(1.4); opacity: 0; } }
 @keyframes appear { to { opacity: 1; transform: scale(1); } }
-.hatch h2 { margin: 18px 0 4px; font-size: 28px; text-align: center; color: var(--main-d); opacity: 0; transition: opacity .4s; }
+.hatch h2 { position: relative; margin: 18px 12px 12px; font-size: 28px; text-align: center; color: var(--main-d); opacity: 0; transition: opacity .4s; }
 .hatch h2.on { opacity: 1; }
 .hatch .cb { opacity: 0; transition: opacity .4s; }
 .hatch .cb.on { opacity: 1; }
@@ -839,7 +840,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   $("logoEgg").innerHTML = `<svg viewBox="0 0 100 100" style="width:54px;height:54px">${eggSvg(2, 3).replace(/^<svg[^>]*>|<\/svg>$/g, "")}</svg>`;
   $("progEgg").innerHTML = eggSvg(0, 10);
   $("bgk").innerHTML = Array.from({ length: 18 }, (_, i) => `<span style="left:${(i * 53) % 100}%;top:${(i * 37) % 100}%;transform:rotate(${(i * 23) % 40 - 20}deg)">${K[(i * 7) % 80].k}</span>`).join("");
-  window.__KT = { K, judge, refPts, SAVE: () => SAVE, openKanji, go, toCode, fromCode, fromText, mergeSave, setSave: (o) => { SAVE = o; save(); renderHome(); } };
+  window.__KT = { K, judge, refPts, SAVE: () => SAVE, openKanji, go, hatch, toCode, fromCode, fromText, mergeSave, setSave: (o) => { SAVE = o; save(); renderHome(); } };
   renderHome();
   loadHash();
 })();
